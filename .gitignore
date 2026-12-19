@@ -1,0 +1,26 @@
+# 环境变量与真实密钥（绝对禁止提交！）
+.env
+.env.local
+
+# Python 缓存与虚拟环境
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# 本地向量索引、数据库与大模型缓存（体积大，不进 Git）
+vector_index/
+model_cache/
+*.db
+*.sqlite3
+*.faiss
+*.pkl
+
+# IDE 与系统临时文件
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# 评测中间日志（保留正式报告，忽略临时输出）
+eval/tmp/
