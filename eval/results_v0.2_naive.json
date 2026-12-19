@@ -1,0 +1,192 @@
+{
+  "version": "v0.2_naive_rag",
+  "answerable_count": 12,
+  "hit_at_1": 1.0,
+  "hit_at_3": 1.0,
+  "mrr": 1.0,
+  "unanswerable_count": 3,
+  "unanswerable_rejection_rate": 0.0,
+  "details": [
+    {
+      "id": "Q01",
+      "type": "精准报错码",
+      "rank": 1,
+      "expected_sources": [
+        "runbooks/nginx_502_bad_gateway.md"
+      ],
+      "retrieved_sources": [
+        "runbooks/nginx_502_bad_gateway.md"
+      ],
+      "top_distance": 0.411
+    },
+    {
+      "id": "Q02",
+      "type": "强干扰区分",
+      "rank": 1,
+      "expected_sources": [
+        "runbooks/nginx_504_gateway_timeout.md"
+      ],
+      "retrieved_sources": [
+        "runbooks/nginx_504_gateway_timeout.md"
+      ],
+      "top_distance": 0.4637
+    },
+    {
+      "id": "Q03",
+      "type": "排查命令",
+      "rank": 1,
+      "expected_sources": [
+        "runbooks/mysql_connection_pool_exhausted.md"
+      ],
+      "retrieved_sources": [
+        "runbooks/mysql_connection_pool_exhausted.md"
+      ],
+      "top_distance": 0.4206
+    },
+    {
+      "id": "Q04",
+      "type": "精准报错码",
+      "rank": 1,
+      "expected_sources": [
+        "runbooks/k8s_pod_oomkilled.md"
+      ],
+      "retrieved_sources": [
+        "runbooks/k8s_pod_oomkilled.md"
+      ],
+      "top_distance": 0.5127
+    },
+    {
+      "id": "Q05",
+      "type": "应急规范",
+      "rank": 1,
+      "expected_sources": [
+        "runbooks/redis_bigkey_latency.md"
+      ],
+      "retrieved_sources": [
+        "runbooks/redis_bigkey_latency.md"
+      ],
+      "top_distance": 0.4918
+    },
+    {
+      "id": "Q06",
+      "type": "历史复盘",
+      "rank": 1,
+      "expected_sources": [
+        "postmortems/2025_03_order_mysql_deadlock.md"
+      ],
+      "retrieved_sources": [
+        "postmortems/2025_03_order_mysql_deadlock.md"
+      ],
+      "top_distance": 0.4671
+    },
+    {
+      "id": "Q07",
+      "type": "历史复盘",
+      "rank": 1,
+      "expected_sources": [
+        "postmortems/2025_06_payment_nginx_504_incident.md"
+      ],
+      "retrieved_sources": [
+        "postmortems/2025_06_payment_nginx_504_incident.md",
+        "postmortems/2025_08_cache_avalanche_redis.md"
+      ],
+      "top_distance": 0.5404
+    },
+    {
+      "id": "Q08",
+      "type": "历史复盘",
+      "rank": 1,
+      "expected_sources": [
+        "postmortems/2025_08_cache_avalanche_redis.md"
+      ],
+      "retrieved_sources": [
+        "postmortems/2025_08_cache_avalanche_redis.md",
+        "runbooks/nginx_504_gateway_timeout.md"
+      ],
+      "top_distance": 0.6737
+    },
+    {
+      "id": "Q09",
+      "type": "强干扰区分",
+      "rank": 1,
+      "expected_sources": [
+        "postmortems/2025_11_k8s_crashloopbackoff_config.md"
+      ],
+      "retrieved_sources": [
+        "postmortems/2025_11_k8s_crashloopbackoff_config.md",
+        "runbooks/k8s_pod_oomkilled.md"
+      ],
+      "top_distance": 0.3786
+    },
+    {
+      "id": "Q10",
+      "type": "表格速查",
+      "rank": 1,
+      "expected_sources": [
+        "error_codes/http_gateway_error_table.md"
+      ],
+      "retrieved_sources": [
+        "error_codes/http_gateway_error_table.md",
+        "runbooks/nginx_504_gateway_timeout.md"
+      ],
+      "top_distance": 0.5488
+    },
+    {
+      "id": "Q11",
+      "type": "表格速查",
+      "rank": 1,
+      "expected_sources": [
+        "error_codes/k8s_exit_codes_table.md"
+      ],
+      "retrieved_sources": [
+        "error_codes/k8s_exit_codes_table.md",
+        "runbooks/k8s_pod_oomkilled.md"
+      ],
+      "top_distance": 0.5539
+    },
+    {
+      "id": "Q12",
+      "type": "表格速查",
+      "rank": 1,
+      "expected_sources": [
+        "error_codes/jvm_oom_types_table.md"
+      ],
+      "retrieved_sources": [
+        "error_codes/jvm_oom_types_table.md"
+      ],
+      "top_distance": 0.4908
+    },
+    {
+      "id": "Q13",
+      "type": "unanswerable",
+      "rejected": false,
+      "retrieved_sources": [
+        "runbooks/k8s_pod_oomkilled.md",
+        "postmortems/2025_08_cache_avalanche_redis.md",
+        "runbooks/mysql_connection_pool_exhausted.md"
+      ],
+      "top_distance": 0.9197
+    },
+    {
+      "id": "Q14",
+      "type": "unanswerable",
+      "rejected": false,
+      "retrieved_sources": [
+        "runbooks/k8s_pod_oomkilled.md",
+        "runbooks/redis_bigkey_latency.md"
+      ],
+      "top_distance": 0.9192
+    },
+    {
+      "id": "Q15",
+      "type": "unanswerable",
+      "rejected": false,
+      "retrieved_sources": [
+        "runbooks/redis_bigkey_latency.md",
+        "postmortems/2025_08_cache_avalanche_redis.md",
+        "runbooks/k8s_pod_oomkilled.md"
+      ],
+      "top_distance": 0.8191
+    }
+  ]
+}
