@@ -7,16 +7,20 @@ v0.3：结构化父子分块 + 运维元数据增强版 RAG
 """
 
 import os
+import sys
 from pathlib import Path
 from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+if str(BASE_DIR) not in sys.path:
+    sys.path.insert(0, str(BASE_DIR))
 load_dotenv(BASE_DIR / ".env")
 
 os.environ.setdefault("HF_ENDPOINT", "https://hf-mirror.com")
 os.environ.setdefault("HF_HOME", r"D:\AIProject\cook-rag\model_cache")
 os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
-if (Path(os.environ["HF_HOME"]) / "hub").exists():
+_hub_dir = Path(os.environ["HF_HOME"]) / "hub"
+if (_hub_dir / "models--BAAI--bge-small-zh-v1.5").exists():
     os.environ.setdefault("HF_HUB_OFFLINE", "1")
 
 from langchain_core.documents import Document

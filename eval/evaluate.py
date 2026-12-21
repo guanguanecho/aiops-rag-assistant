@@ -1,7 +1,11 @@
 """
-多版本自动化对比评测脚本（eval/evaluate.py）
-==========================================
-并排对比 v0.2（硬切） vs v0.3（父子分块） vs v0.4（混合检索+RRF+过滤+阈值）
+四代演进自动化对比评测脚本（eval/evaluate.py）
+============================================
+并排对比：
+- v0.2_naive_rag     ：硬切 + 纯向量
+- v0.3_parent_child  ：父子分块 + YAML 元数据
+- v0.4_hybrid_rrf    ：持久化 + 混合检索(FAISS+BM25+RRF) + 元数据过滤 + 阈值初筛
+- v0.5_bge_rerank    ：二阶段检索（粗排 Top-10 + BGE-Reranker 深度精排）
 """
 
 import json
@@ -14,6 +18,7 @@ sys.path.insert(0, str(BASE_DIR))
 from src.v1_naive_rag import NaiveOpsRAG
 from src.v2_parent_child_rag import ParentChildOpsRAG
 from src.v3_hybrid_rag import HybridOpsRAG
+from src.v4_rerank_rag import RerankOpsRAG
 
 DATASET_PATH = BASE_DIR / "eval" / "eval_dataset.json"
 
@@ -100,15 +105,20 @@ def main() -> None:
     v4.build()
     res_v4 = run_benchmark("v0.4_hybrid_rrf", v4, dataset)
 
-    out_path = BASE_DIR / "eval" / "results_v0.4_compare.json"
-    out_path.write_text(json.dumps([res_v2, res_v3, res_v4], ensure_ascii=False, indent=2), encoding="utf-8")
+    v5 = RerankOpsRAG()
+    v5.build()
+    res_v5 = run_benchmark("v0.5_bge_rerank", v5, dataset)
+
+    all_results = [res_v2, res_v3, res_v4, res_v5]
+    out_path = BASE_DIR / "eval" / "results_v0.5_compare.json"
+    out_path.write_text(json.dumps(all_results, ensure_ascii=False, indent=2), encoding="utf-8")
 
     print("\n" + "=" * 82)
-    print("【三代演进对比成绩单：v0.2  ->  v0.3  ->  v0.4】")
+    print("【四代演进对比成绩单：v0.2 -> v0.3 -> v0.4 -> v0.5】")
     print("=" * 82)
     print(f"{'版本':<22} | {'Hit@1':>7} | {'Hit@3':>7} | {'MRR':>6} | {'关键证据完整率':>12} | {'无答案拦截':>8}")
     print("-" * 82)
-    for r in (res_v2, res_v3, res_v4):
+    for r in all_results:
         print(
             f"{r['version']:<22} | "
             f"{r['hit_at_1']*100:>6.1f}% | "
@@ -119,13 +129,13 @@ def main() -> None:
         )
     print("=" * 82)
 
-    if res_v4["missed_answerable"]:
-        print("\n【v0.4 正常题未排第 1 明细】")
-        for line in res_v4["missed_answerable"]:
+    if res_v5["missed_answerable"]:
+        print("\n【v0.5 正常题未排第 1 明细】")
+        for line in res_v5["missed_answerable"]:
             print(line)
-    if res_v4["leaked_unanswerable"]:
-        print("\n【v0.4 无答案题未拦截明细（留给 v0.5 Rerank 精排解决！）】")
-        for line in res_v4["leaked_unanswerable"]:
+    if res_v5["leaked_unanswerable"]:
+        print("\n【v0.5 无答案题未拦截明细】")
+        for line in res_v5["leaked_unanswerable"]:
             print(line)
 
 
