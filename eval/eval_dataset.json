@@ -1,107 +1,122 @@
 [
-    {
-      "id": "Q01",
-      "category": "精准报错码",
-      "question": "Nginx 日志报 upstream prematurely closed connection 返回 502 怎么排查？",
-      "expected_sources": ["runbooks/nginx_502_bad_gateway.md"],
-      "is_unanswerable": false
-    },
-    {
-      "id": "Q02",
-      "category": "强干扰区分",
-      "question": "Nginx 卡满 60 秒返回 504 Gateway Timeout，能不能直接调大 proxy_read_timeout？",
-      "expected_sources": ["runbooks/nginx_504_gateway_timeout.md"],
-      "is_unanswerable": false
-    },
-    {
-      "id": "Q03",
-      "category": "排查命令",
-      "question": "业务报 HikariPool-1 Connection is not available 和 1040 Too many connections，查哪几条 SQL？",
-      "expected_sources": ["runbooks/mysql_connection_pool_exhausted.md"],
-      "is_unanswerable": false
-    },
-    {
-      "id": "Q04",
-      "category": "精准报错码",
-      "question": "K8s Pod 频繁重启提示 OOMKilled，Java 容器的堆内存应该设为 limit 的多少比例？",
-      "expected_sources": ["runbooks/k8s_pod_oomkilled.md"],
-      "is_unanswerable": false
-    },
-    {
-      "id": "Q05",
-      "category": "应急规范",
-      "question": "Redis 发现百万元素的大 Key，为什么不能直接用 DEL 命令删除？应该用什么命令？",
-      "expected_sources": ["runbooks/redis_bigkey_latency.md"],
-      "is_unanswerable": false
-    },
-    {
-      "id": "Q06",
-      "category": "历史复盘",
-      "question": "之前订单支付回调触发 MySQL 1213 死锁那次故障是怎么引起的？查死锁用什么 SQL？",
-      "expected_sources": ["postmortems/2025_03_order_mysql_deadlock.md"],
-      "is_unanswerable": false
-    },
-    {
-      "id": "Q07",
-      "category": "历史复盘",
-      "question": "2025年6月支付网关全站 504 P0 级联雪崩事故的根因是什么？",
-      "expected_sources": ["postmortems/2025_06_payment_nginx_504_incident.md"],
-      "is_unanswerable": false
-    },
-    {
-      "id": "Q08",
-      "category": "历史复盘",
-      "question": "2025年8月零点活动引发缓存雪崩 P0 事故后，TTL 怎么改造避免同时过期？",
-      "expected_sources": ["postmortems/2025_08_cache_avalanche_redis.md"],
-      "is_unanswerable": false
-    },
-    {
-      "id": "Q09",
-      "category": "强干扰区分",
-      "question": "灰度发布后 Pod 陷入 CrashLoopBackOff 且退出码是 Exit Code 1，怎么看上一次崩溃日志并回滚？",
-      "expected_sources": ["postmortems/2025_11_k8s_crashloopbackoff_config.md"],
-      "is_unanswerable": false
-    },
-    {
-      "id": "Q10",
-      "category": "表格速查",
-      "question": "Nginx 日志里出现状态码 499 是什么含义？和 503 有什么区别？",
-      "expected_sources": ["error_codes/http_gateway_error_table.md"],
-      "is_unanswerable": false
-    },
-    {
-      "id": "Q11",
-      "category": "表格速查",
-      "question": "Kubernetes 容器退出码 126、139 和 143 分别代表什么意思？",
-      "expected_sources": ["error_codes/k8s_exit_codes_table.md"],
-      "is_unanswerable": false
-    },
-    {
-      "id": "Q12",
-      "category": "表格速查",
-      "question": "Java 报 Direct buffer memory 和 unable to create native thread 两种 OOM 分别怎么排查？",
-      "expected_sources": ["error_codes/jvm_oom_types_table.md"],
-      "is_unanswerable": false
-    },
-    {
-      "id": "Q13",
-      "category": "无答案拒答",
-      "question": "Kafka 消费者组频繁 Rebalance 导致消息积压上百万条，怎么排查处理？",
-      "expected_sources": [],
-      "is_unanswerable": true
-    },
-    {
-      "id": "Q14",
-      "category": "无答案拒答",
-      "question": "Elasticsearch 集群出现脑裂（Split Brain）怎么恢复主节点选举？",
-      "expected_sources": [],
-      "is_unanswerable": true
-    },
-    {
-      "id": "Q15",
-      "category": "无答案拒答",
-      "question": "RabbitMQ 死信队列（DLX）消息堆积并触发内存告警如何应急处理？",
-      "expected_sources": [],
-      "is_unanswerable": true
-    }
-  ]
+  {
+    "id": "Q01",
+    "category": "精准报错码",
+    "question": "Nginx 日志报 upstream prematurely closed connection 返回 502 怎么排查？",
+    "expected_sources": ["runbooks/nginx_502_bad_gateway.md"],
+    "must_contain": ["ss -tlnp", "dmesg", "keepalive_timeout"],
+    "is_unanswerable": false
+  },
+  {
+    "id": "Q02",
+    "category": "强干扰区分",
+    "question": "Nginx 卡满 60 秒返回 504 Gateway Timeout，能不能直接调大 proxy_read_timeout？",
+    "expected_sources": ["runbooks/nginx_504_gateway_timeout.md"],
+    "must_contain": ["proxy_read_timeout", "upstream_response_time", "雪崩"],
+    "is_unanswerable": false
+  },
+  {
+    "id": "Q03",
+    "category": "排查命令",
+    "question": "业务报 HikariPool-1 Connection is not available 和 1040 Too many connections，查哪几条 SQL？",
+    "expected_sources": ["runbooks/mysql_connection_pool_exhausted.md"],
+    "must_contain": ["Threads_connected", "information_schema.processlist", "innodb_trx"],
+    "is_unanswerable": false
+  },
+  {
+    "id": "Q04",
+    "category": "精准报错码",
+    "question": "K8s Pod 频繁重启提示 OOMKilled，Java 容器的堆内存应该设为 limit 的多少比例？",
+    "expected_sources": ["runbooks/k8s_pod_oomkilled.md"],
+    "must_contain": ["70%", "HeapDumpOnOutOfMemoryError", "137"],
+    "is_unanswerable": false
+  },
+  {
+    "id": "Q05",
+    "category": "应急规范",
+    "question": "Redis 发现百万元素的大 Key，为什么不能直接用 DEL 命令删除？应该用什么命令？",
+    "expected_sources": ["runbooks/redis_bigkey_latency.md"],
+    "must_contain": ["UNLINK", "SLOWLOG", "--bigkeys"],
+    "is_unanswerable": false
+  },
+  {
+    "id": "Q06",
+    "category": "历史复盘",
+    "question": "之前订单支付回调触发 MySQL 1213 死锁那次故障是怎么引起的？查死锁用什么 SQL？",
+    "expected_sources": ["postmortems/2025_03_order_mysql_deadlock.md"],
+    "must_contain": ["SHOW ENGINE INNODB STATUS", "orders", "SETNX"],
+    "is_unanswerable": false
+  },
+  {
+    "id": "Q07",
+    "category": "历史复盘",
+    "question": "2025年6月支付网关全站 504 P0 级联雪崩事故的根因是什么？",
+    "expected_sources": ["postmortems/2025_06_payment_nginx_504_incident.md"],
+    "must_contain": ["200", "Read Timeout", "熔断"],
+    "is_unanswerable": false
+  },
+  {
+    "id": "Q08",
+    "category": "历史复盘",
+    "question": "2025年8月零点活动引发缓存雪崩 P0 事故后，TTL 怎么改造避免同时过期？",
+    "expected_sources": ["postmortems/2025_08_cache_avalanche_redis.md"],
+    "must_contain": ["random(60, 600)", "Singleflight", "逻辑过期"],
+    "is_unanswerable": false
+  },
+  {
+    "id": "Q09",
+    "category": "强干扰区分",
+    "question": "灰度发布后 Pod 陷入 CrashLoopBackOff 且退出码是 Exit Code 1，怎么看上一次崩溃日志并回滚？",
+    "expected_sources": ["postmortems/2025_11_k8s_crashloopbackoff_config.md"],
+    "must_contain": ["--previous", "REDIS_CLUSTER_ADDR", "rollout undo"],
+    "is_unanswerable": false
+  },
+  {
+    "id": "Q10",
+    "category": "表格速查",
+    "question": "Nginx 日志里出现状态码 499 是什么含义？和 503 有什么区别？",
+    "expected_sources": ["error_codes/http_gateway_error_table.md"],
+    "must_contain": ["499", "503", "Client Closed Request"],
+    "is_unanswerable": false
+  },
+  {
+    "id": "Q11",
+    "category": "表格速查",
+    "question": "Kubernetes 容器退出码 126、139 和 143 分别代表什么意思？",
+    "expected_sources": ["error_codes/k8s_exit_codes_table.md"],
+    "must_contain": ["126", "139", "143"],
+    "is_unanswerable": false
+  },
+  {
+    "id": "Q12",
+    "category": "表格速查",
+    "question": "Java 报 Direct buffer memory 和 unable to create native thread 两种 OOM 分别怎么排查？",
+    "expected_sources": ["error_codes/jvm_oom_types_table.md"],
+    "must_contain": ["MaxDirectMemorySize", "ulimit -u", "jstack"],
+    "is_unanswerable": false
+  },
+  {
+    "id": "Q13",
+    "category": "无答案拒答",
+    "question": "Kafka 消费者组频繁 Rebalance 导致消息积压上百万条，怎么排查处理？",
+    "expected_sources": [],
+    "must_contain": [],
+    "is_unanswerable": true
+  },
+  {
+    "id": "Q14",
+    "category": "无答案拒答",
+    "question": "Elasticsearch 集群出现脑裂（Split Brain）怎么恢复主节点选举？",
+    "expected_sources": [],
+    "must_contain": [],
+    "is_unanswerable": true
+  },
+  {
+    "id": "Q15",
+    "category": "无答案拒答",
+    "question": "RabbitMQ 死信队列（DLX）消息堆积并触发内存告警如何应急处理？",
+    "expected_sources": [],
+    "must_contain": [],
+    "is_unanswerable": true
+  }
+]

@@ -1,11 +1,12 @@
 """
-自动化检索评测脚本（eval/evaluate.py）
-=====================================
-用统一的 15 道运维测试题评估当前 RAG 版本，自动计算：
-1. Hit@1 / Hit@3：正确文档是否进入 Top-1 / Top-3；
-2. MRR（Mean Reciprocal Rank）：正确文档排名的倒数均值（越接近 1.0 越好）；
-3. 无答案拦截率（Unanswerable Rejection Rate）：面对库里没有的故障，能否返回空结果直接拦截；
-4. 自动输出所有未排第 1 的 Bad Cases，指导下一轮优化！
+多版本自动化对比评测脚本（eval/evaluate.py）
+==========================================
+同时评测各版本 RAG 的 4 项核心指标：
+1. Hit@1 / Hit@3：文档级命中率
+2. MRR：平均倒数排名
+3. Evidence Recall（关键证据完整率）：召回给大模型的上下文里，是否完整包含回答本题必须的命令/表格/关键要点
+   （专门用来检验硬切分有没有把命令和表格腰斩！）
+4. 无答案拒答拦截率：面对库里没有的故障，能否直接拦截
 """
 
 import json
@@ -16,43 +17,33 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BASE_DIR))
 
 from src.v1_naive_rag import NaiveOpsRAG
+from src.v2_parent_child_rag import ParentChildOpsRAG
 
 DATASET_PATH = BASE_DIR / "eval" / "eval_dataset.json"
-RESULT_PATH = BASE_DIR / "eval" / "results_v0.2_naive.json"
 
 
-def evaluate_naive_rag(top_k: int = 3) -> None:
-    dataset = json.loads(DATASET_PATH.read_text(encoding="utf-8"))
-
-    rag = NaiveOpsRAG()
-    rag.build()
-
+def run_benchmark(version_name: str, rag_instance, dataset: list[dict], top_k: int = 3) -> dict:
     answerable_total = 0
     hit_at_1 = 0
     hit_at_3 = 0
     mrr_sum = 0.0
+    evidence_recall_sum = 0.0
 
     unanswerable_total = 0
     unanswerable_rejected = 0
-
-    details = []
-    bad_cases = []
-
-    print("\n" + "=" * 72)
-    print("开始执行 v0.2 Naive RAG Baseline 自动化评测（共 15 题，纯检索评测不花 API 钱）...")
-    print("=" * 72)
+    missing_evidence_cases = []
 
     for item in dataset:
         qid = item["id"]
         q = item["question"]
         expected = set(item["expected_sources"])
+        must_contain = item.get("must_contain", [])
         is_unanswerable = item["is_unanswerable"]
 
-        hits = rag.retrieve(q, top_k=top_k)
+        hits = rag_instance.retrieve(q, top_k=top_k)
 
-        # 按出现顺序提取不重复的命中文档路径
         retrieved_sources: list[str] = []
-        top_distance = hits[0][1] if hits else None
+        merged_context = "\n".join(doc.page_content for doc, _ in hits)
         for doc, _ in hits:
             src = doc.metadata["source"]
             if src not in retrieved_sources:
@@ -60,23 +51,8 @@ def evaluate_naive_rag(top_k: int = 3) -> None:
 
         if is_unanswerable:
             unanswerable_total += 1
-            rejected = len(hits) == 0
-            if rejected:
+            if len(hits) == 0:
                 unanswerable_rejected += 1
-            else:
-                bad_cases.append(
-                    f"[{qid} · 无答案未拦截] {q}\n"
-                    f"    -> 系统硬凑了: {retrieved_sources} (最近距离={top_distance:.3f})"
-                )
-            details.append(
-                {
-                    "id": qid,
-                    "type": "unanswerable",
-                    "rejected": rejected,
-                    "retrieved_sources": retrieved_sources,
-                    "top_distance": round(float(top_distance), 4) if top_distance is not None else None,
-                }
-            )
         else:
             answerable_total += 1
             rank_found = None
@@ -91,51 +67,70 @@ def evaluate_naive_rag(top_k: int = 3) -> None:
                 hit_at_3 += 1
                 mrr_sum += 1.0 / rank_found
 
-            if rank_found != 1:
-                bad_cases.append(
-                    f"[{qid} · {item['category']}] {q}\n"
-                    f"    -> 期望: {list(expected)} | 实际召回: {retrieved_sources} | 排名={rank_found}"
-                )
-
-            details.append(
-                {
-                    "id": qid,
-                    "type": item["category"],
-                    "rank": rank_found,
-                    "expected_sources": list(expected),
-                    "retrieved_sources": retrieved_sources,
-                    "top_distance": round(float(top_distance), 4) if top_distance is not None else None,
-                }
-            )
+            # 计算本道题的关键证据完整率（检查命令/表格关键词有没有被切丢）
+            if must_contain:
+                found_kw = [kw for kw in must_contain if kw.lower() in merged_context.lower()]
+                missing_kw = [kw for kw in must_contain if kw.lower() not in merged_context.lower()]
+                ev_recall = len(found_kw) / len(must_contain)
+                evidence_recall_sum += ev_recall
+                if missing_kw:
+                    missing_evidence_cases.append(f"  * [{qid}] 缺失关键证据: {missing_kw}")
 
     summary = {
-        "version": "v0.2_naive_rag",
-        "answerable_count": answerable_total,
+        "version": version_name,
         "hit_at_1": round(hit_at_1 / answerable_total, 4),
         "hit_at_3": round(hit_at_3 / answerable_total, 4),
         "mrr": round(mrr_sum / answerable_total, 4),
-        "unanswerable_count": unanswerable_total,
+        "evidence_recall": round(evidence_recall_sum / answerable_total, 4),
         "unanswerable_rejection_rate": round(unanswerable_rejected / unanswerable_total, 4),
-        "details": details,
+        "missing_evidence_cases": missing_evidence_cases,
     }
+    return summary
 
-    RESULT_PATH.write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
 
-    print("\n【v0.2 Baseline 成绩单】")
-    print(f"  - Hit@1（第 1 名直接命中率） : {summary['hit_at_1'] * 100:.1f}% ({hit_at_1}/{answerable_total})")
-    print(f"  - Hit@3（前 3 名命中率）     : {summary['hit_at_3'] * 100:.1f}% ({hit_at_3}/{answerable_total})")
-    print(f"  - MRR（平均倒数排名）        : {summary['mrr']:.4f}")
-    print(
-        f"  - 无答案拒答拦截率           : {summary['unanswerable_rejection_rate'] * 100:.1f}% "
-        f"({unanswerable_rejected}/{unanswerable_total})"
-    )
-    print(f"\n详细成绩已保存至：{RESULT_PATH.relative_to(BASE_DIR)}")
+def main() -> None:
+    dataset = json.loads(DATASET_PATH.read_text(encoding="utf-8"))
 
-    if bad_cases:
-        print(f"\n【发现 {len(bad_cases)} 个待优化 Bad Cases（后续 v0.3 ~ v0.6 的靶子！）】")
-        for bc in bad_cases:
-            print("  *", bc)
+    v2 = NaiveOpsRAG()
+    v2.build()
+    res_v2 = run_benchmark("v0.2_naive_rag", v2, dataset, top_k=3)
+
+    v3 = ParentChildOpsRAG()
+    v3.build()
+    res_v3 = run_benchmark("v0.3_parent_child", v3, dataset, top_k=3)
+
+    # 保存对比结果到 JSON（写简历和 README 表格用）
+    out_path = BASE_DIR / "eval" / "results_v0.3_compare.json"
+    out_path.write_text(json.dumps([res_v2, res_v3], ensure_ascii=False, indent=2), encoding="utf-8")
+
+    print("\n" + "=" * 78)
+    print("【自动化对比成绩单：v0.2 硬切版  vs  v0.3 结构化父子分块版】")
+    print("=" * 78)
+    print(f"{'版本':<22} | {'Hit@1':>7} | {'Hit@3':>7} | {'MRR':>6} | {'关键证据完整率':>12} | {'无答案拦截':>8}")
+    print("-" * 78)
+    for r in (res_v2, res_v3):
+        print(
+            f"{r['version']:<22} | "
+            f"{r['hit_at_1']*100:>6.1f}% | "
+            f"{r['hit_at_3']*100:>6.1f}% | "
+            f"{r['mrr']:>6.4f} | "
+            f"{r['evidence_recall']*100:>11.1f}% | "
+            f"{r['unanswerable_rejection_rate']*100:>7.1f}%"
+        )
+    print("=" * 78)
+
+    if res_v2["missing_evidence_cases"]:
+        print("\n【v0.2 硬切版：被切碎丢失的关键命令/表格证据明细】")
+        for line in res_v2["missing_evidence_cases"]:
+            print(line)
+
+    if res_v3["missing_evidence_cases"]:
+        print("\n【v0.3 父子分块版：缺失证据明细】")
+        for line in res_v3["missing_evidence_cases"]:
+            print(line)
+    else:
+        print("\n【v0.3 父子分块版】关键命令与表格证据 100% 完整保留，0 截断！")
 
 
 if __name__ == "__main__":
-    evaluate_naive_rag(top_k=3)
+    main()
