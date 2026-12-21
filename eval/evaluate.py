@@ -1,12 +1,7 @@
 """
 多版本自动化对比评测脚本（eval/evaluate.py）
 ==========================================
-同时评测各版本 RAG 的 4 项核心指标：
-1. Hit@1 / Hit@3：文档级命中率
-2. MRR：平均倒数排名
-3. Evidence Recall（关键证据完整率）：召回给大模型的上下文里，是否完整包含回答本题必须的命令/表格/关键要点
-   （专门用来检验硬切分有没有把命令和表格腰斩！）
-4. 无答案拒答拦截率：面对库里没有的故障，能否直接拦截
+并排对比 v0.2（硬切） vs v0.3（父子分块） vs v0.4（混合检索+RRF+过滤+阈值）
 """
 
 import json
@@ -18,6 +13,7 @@ sys.path.insert(0, str(BASE_DIR))
 
 from src.v1_naive_rag import NaiveOpsRAG
 from src.v2_parent_child_rag import ParentChildOpsRAG
+from src.v3_hybrid_rag import HybridOpsRAG
 
 DATASET_PATH = BASE_DIR / "eval" / "eval_dataset.json"
 
@@ -31,7 +27,8 @@ def run_benchmark(version_name: str, rag_instance, dataset: list[dict], top_k: i
 
     unanswerable_total = 0
     unanswerable_rejected = 0
-    missing_evidence_cases = []
+    leaked_unanswerable = []
+    missed_answerable = []
 
     for item in dataset:
         qid = item["id"]
@@ -53,6 +50,8 @@ def run_benchmark(version_name: str, rag_instance, dataset: list[dict], top_k: i
             unanswerable_total += 1
             if len(hits) == 0:
                 unanswerable_rejected += 1
+            else:
+                leaked_unanswerable.append(f"  * [{qid}] 未拦截: {q} -> 漏出 {retrieved_sources}")
         else:
             answerable_total += 1
             rank_found = None
@@ -67,25 +66,23 @@ def run_benchmark(version_name: str, rag_instance, dataset: list[dict], top_k: i
                 hit_at_3 += 1
                 mrr_sum += 1.0 / rank_found
 
-            # 计算本道题的关键证据完整率（检查命令/表格关键词有没有被切丢）
+            if rank_found != 1:
+                missed_answerable.append(f"  * [{qid}] 期望 {list(expected)} | 实际 {retrieved_sources} | 排名={rank_found}")
+
             if must_contain:
                 found_kw = [kw for kw in must_contain if kw.lower() in merged_context.lower()]
-                missing_kw = [kw for kw in must_contain if kw.lower() not in merged_context.lower()]
-                ev_recall = len(found_kw) / len(must_contain)
-                evidence_recall_sum += ev_recall
-                if missing_kw:
-                    missing_evidence_cases.append(f"  * [{qid}] 缺失关键证据: {missing_kw}")
+                evidence_recall_sum += len(found_kw) / len(must_contain)
 
-    summary = {
+    return {
         "version": version_name,
         "hit_at_1": round(hit_at_1 / answerable_total, 4),
         "hit_at_3": round(hit_at_3 / answerable_total, 4),
         "mrr": round(mrr_sum / answerable_total, 4),
         "evidence_recall": round(evidence_recall_sum / answerable_total, 4),
         "unanswerable_rejection_rate": round(unanswerable_rejected / unanswerable_total, 4),
-        "missing_evidence_cases": missing_evidence_cases,
+        "missed_answerable": missed_answerable,
+        "leaked_unanswerable": leaked_unanswerable,
     }
-    return summary
 
 
 def main() -> None:
@@ -93,22 +90,25 @@ def main() -> None:
 
     v2 = NaiveOpsRAG()
     v2.build()
-    res_v2 = run_benchmark("v0.2_naive_rag", v2, dataset, top_k=3)
+    res_v2 = run_benchmark("v0.2_naive_rag", v2, dataset)
 
     v3 = ParentChildOpsRAG()
     v3.build()
-    res_v3 = run_benchmark("v0.3_parent_child", v3, dataset, top_k=3)
+    res_v3 = run_benchmark("v0.3_parent_child", v3, dataset)
 
-    # 保存对比结果到 JSON（写简历和 README 表格用）
-    out_path = BASE_DIR / "eval" / "results_v0.3_compare.json"
-    out_path.write_text(json.dumps([res_v2, res_v3], ensure_ascii=False, indent=2), encoding="utf-8")
+    v4 = HybridOpsRAG()
+    v4.build()
+    res_v4 = run_benchmark("v0.4_hybrid_rrf", v4, dataset)
 
-    print("\n" + "=" * 78)
-    print("【自动化对比成绩单：v0.2 硬切版  vs  v0.3 结构化父子分块版】")
-    print("=" * 78)
+    out_path = BASE_DIR / "eval" / "results_v0.4_compare.json"
+    out_path.write_text(json.dumps([res_v2, res_v3, res_v4], ensure_ascii=False, indent=2), encoding="utf-8")
+
+    print("\n" + "=" * 82)
+    print("【三代演进对比成绩单：v0.2  ->  v0.3  ->  v0.4】")
+    print("=" * 82)
     print(f"{'版本':<22} | {'Hit@1':>7} | {'Hit@3':>7} | {'MRR':>6} | {'关键证据完整率':>12} | {'无答案拦截':>8}")
-    print("-" * 78)
-    for r in (res_v2, res_v3):
+    print("-" * 82)
+    for r in (res_v2, res_v3, res_v4):
         print(
             f"{r['version']:<22} | "
             f"{r['hit_at_1']*100:>6.1f}% | "
@@ -117,19 +117,16 @@ def main() -> None:
             f"{r['evidence_recall']*100:>11.1f}% | "
             f"{r['unanswerable_rejection_rate']*100:>7.1f}%"
         )
-    print("=" * 78)
+    print("=" * 82)
 
-    if res_v2["missing_evidence_cases"]:
-        print("\n【v0.2 硬切版：被切碎丢失的关键命令/表格证据明细】")
-        for line in res_v2["missing_evidence_cases"]:
+    if res_v4["missed_answerable"]:
+        print("\n【v0.4 正常题未排第 1 明细】")
+        for line in res_v4["missed_answerable"]:
             print(line)
-
-    if res_v3["missing_evidence_cases"]:
-        print("\n【v0.3 父子分块版：缺失证据明细】")
-        for line in res_v3["missing_evidence_cases"]:
+    if res_v4["leaked_unanswerable"]:
+        print("\n【v0.4 无答案题未拦截明细（留给 v0.5 Rerank 精排解决！）】")
+        for line in res_v4["leaked_unanswerable"]:
             print(line)
-    else:
-        print("\n【v0.3 父子分块版】关键命令与表格证据 100% 完整保留，0 截断！")
 
 
 if __name__ == "__main__":

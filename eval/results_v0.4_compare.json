@@ -1,0 +1,42 @@
+[
+  {
+    "version": "v0.2_naive_rag",
+    "hit_at_1": 1.0,
+    "hit_at_3": 1.0,
+    "mrr": 1.0,
+    "evidence_recall": 0.4167,
+    "unanswerable_rejection_rate": 0.0,
+    "missed_answerable": [],
+    "leaked_unanswerable": [
+      "  * [Q13] 未拦截: Kafka 消费者组频繁 Rebalance 导致消息积压上百万条，怎么排查处理？ -> 漏出 ['runbooks/k8s_pod_oomkilled.md', 'postmortems/2025_08_cache_avalanche_redis.md', 'runbooks/mysql_connection_pool_exhausted.md']",
+      "  * [Q14] 未拦截: Elasticsearch 集群出现脑裂（Split Brain）怎么恢复主节点选举？ -> 漏出 ['runbooks/k8s_pod_oomkilled.md', 'runbooks/redis_bigkey_latency.md']",
+      "  * [Q15] 未拦截: RabbitMQ 死信队列（DLX）消息堆积并触发内存告警如何应急处理？ -> 漏出 ['runbooks/redis_bigkey_latency.md', 'postmortems/2025_08_cache_avalanche_redis.md', 'runbooks/k8s_pod_oomkilled.md']"
+    ]
+  },
+  {
+    "version": "v0.3_parent_child",
+    "hit_at_1": 1.0,
+    "hit_at_3": 1.0,
+    "mrr": 1.0,
+    "evidence_recall": 1.0,
+    "unanswerable_rejection_rate": 0.0,
+    "missed_answerable": [],
+    "leaked_unanswerable": [
+      "  * [Q13] 未拦截: Kafka 消费者组频繁 Rebalance 导致消息积压上百万条，怎么排查处理？ -> 漏出 ['runbooks/k8s_pod_oomkilled.md', 'runbooks/mysql_connection_pool_exhausted.md', 'postmortems/2025_08_cache_avalanche_redis.md']",
+      "  * [Q14] 未拦截: Elasticsearch 集群出现脑裂（Split Brain）怎么恢复主节点选举？ -> 漏出 ['runbooks/k8s_pod_oomkilled.md', 'postmortems/2025_11_k8s_crashloopbackoff_config.md']",
+      "  * [Q15] 未拦截: RabbitMQ 死信队列（DLX）消息堆积并触发内存告警如何应急处理？ -> 漏出 ['runbooks/k8s_pod_oomkilled.md', 'postmortems/2025_11_k8s_crashloopbackoff_config.md', 'postmortems/2025_08_cache_avalanche_redis.md']"
+    ]
+  },
+  {
+    "version": "v0.4_hybrid_rrf",
+    "hit_at_1": 1.0,
+    "hit_at_3": 1.0,
+    "mrr": 1.0,
+    "evidence_recall": 1.0,
+    "unanswerable_rejection_rate": 0.6667,
+    "missed_answerable": [],
+    "leaked_unanswerable": [
+      "  * [Q14] 未拦截: Elasticsearch 集群出现脑裂（Split Brain）怎么恢复主节点选举？ -> 漏出 ['runbooks/nginx_502_bad_gateway.md']"
+    ]
+  }
+]
